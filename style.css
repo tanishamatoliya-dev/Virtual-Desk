@@ -1,235 +1,841 @@
-<!DOCTYPE html>
-<html lang="en" data-theme="midnight">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cozy Virtual Desk — Focus & Ambient Space</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css" />
-</head>
-<body>
-  <div class="bg-orb orb-1"></div>
-  <div class="bg-orb orb-2"></div>
-  <canvas id="particleCanvas"></canvas>
+:root {
+  /* Default: Midnight Lo-Fi */
+  --bg-1: #0c0e17;
+  --bg-2: #171a2b;
+  --orb-1: rgba(245, 158, 11, 0.22);
+  --orb-2: rgba(139, 92, 246, 0.20);
+  --glass: rgba(24, 27, 44, 0.58);
+  --glass-hover: rgba(34, 38, 60, 0.72);
+  --border: rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --accent: #f59e0b;
+  --accent-soft: rgba(245, 158, 11, 0.18);
+  --accent-glow: rgba(245, 158, 11, 0.42);
+  --ring-bg: rgba(255, 255, 255, 0.08);
+  --shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.65);
+}
 
-  <div class="app-shell">
-    <!-- Top Header -->
-    <header class="glass-bar">
-      <div class="brand">
-        <div class="brand-logo" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
-            <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
-            <line x1="6" y1="2" x2="6" y2="4"/>
-            <line x1="10" y1="2" x2="10" y2="4"/>
-            <line x1="14" y1="2" x2="14" y2="4"/>
-          </svg>
-        </div>
-        <div>
-          <div class="brand-title">Loom &amp; Lamp</div>
-          <div class="brand-sub">Virtual Focus Sanctuary</div>
-        </div>
-      </div>
+[data-theme="rainy"] {
+  --bg-1: #0b1615;
+  --bg-2: #132624;
+  --orb-1: rgba(52, 211, 153, 0.20);
+  --orb-2: rgba(56, 189, 248, 0.18);
+  --glass: rgba(18, 36, 34, 0.60);
+  --glass-hover: rgba(26, 50, 47, 0.74);
+  --border: rgba(209, 250, 229, 0.11);
+  --border-strong: rgba(209, 250, 229, 0.22);
+  --text-main: #ecfdf5;
+  --text-muted: #99f6e4;
+  --accent: #6ee7b7;
+  --accent-soft: rgba(110, 231, 183, 0.16);
+  --accent-glow: rgba(110, 231, 183, 0.38);
+  --ring-bg: rgba(209, 250, 229, 0.09);
+  --shadow: 0 24px 60px -15px rgba(3, 15, 14, 0.72);
+}
 
-      <div class="theme-switcher" role="group" aria-label="Ambient Theme">
-        <button class="theme-btn active" data-theme-set="midnight">
-          <span class="theme-dot" style="background: #f59e0b;"></span>
-          Midnight Lo-Fi
-        </button>
-        <button class="theme-btn" data-theme-set="rainy">
-          <span class="theme-dot" style="background: #6ee7b7;"></span>
-          Rainy Café
-        </button>
-        <button class="theme-btn" data-theme-set="sunset">
-          <span class="theme-dot" style="background: #fb7185;"></span>
-          Sunset Matcha
-        </button>
-      </div>
+[data-theme="sunset"] {
+  --bg-1: #1d1118;
+  --bg-2: #2e1922;
+  --orb-1: rgba(251, 113, 133, 0.24);
+  --orb-2: rgba(251, 191, 36, 0.20);
+  --glass: rgba(45, 24, 34, 0.58);
+  --glass-hover: rgba(62, 33, 47, 0.72);
+  --border: rgba(255, 228, 230, 0.12);
+  --border-strong: rgba(255, 228, 230, 0.22);
+  --text-main: #fff1f2;
+  --text-muted: #fda4af;
+  --accent: #fb7185;
+  --accent-soft: rgba(251, 113, 133, 0.18);
+  --accent-glow: rgba(251, 113, 133, 0.42);
+  --ring-bg: rgba(255, 228, 230, 0.09);
+  --shadow: 0 24px 60px -15px rgba(18, 6, 12, 0.72);
+}
 
-      <div class="header-meta">
-        <div class="live-clock" id="liveClock">11:45 PM</div>
-        <div class="streak-pill" title="Completed focus sessions today">
-          <span>🔥</span>
-          <span id="sessionCount">0</span> sessions
-        </div>
-      </div>
-    </header>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
-    <!-- Main 3-Column Bento Grid -->
-    <main class="desk-grid">
-      <!-- Left: Ambient Soundscape Mixer -->
-      <section class="card" aria-label="Ambient Sound Mixer">
-        <div class="card-header">
-          <h2 class="card-title">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-            Ambient Mixer
-          </h2>
-          <button class="btn-chip" id="cozyMixBtn">✨ Cozy Mix</button>
-        </div>
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: radial-gradient(circle at 20% 20%, var(--bg-2), var(--bg-1) 75%);
+  color: var(--text-main);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background 0.8s ease, color 0.5s ease;
+  position: relative;
+}
 
-        <div class="sound-list" id="soundList">
-          <!-- Window Rain -->
-          <div class="sound-item" data-sound="rain">
-            <div class="sound-top">
-              <div class="sound-info">
-                <div class="sound-icon">🌧️</div>
-                <div>
-                  <div class="sound-name">Window Rain</div>
-                  <div class="sound-desc">Soft patter on glass</div>
-                </div>
-              </div>
-              <button class="sound-toggle" aria-label="Toggle Rain">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-              </button>
-            </div>
-            <input type="range" class="volume-slider" min="0" max="1" step="0.01" value="0.55" aria-label="Rain volume">
-          </div>
+/* Ambient Floating Orbs */
+.bg-orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(95px);
+  z-index: 0;
+  pointer-events: none;
+  transition: background 0.8s ease;
+}
+.orb-1 {
+  width: 480px;
+  height: 480px;
+  background: var(--orb-1);
+  top: -120px;
+  left: -100px;
+  animation: floatOrb 18s ease-in-out infinite alternate;
+}
+.orb-2 {
+  width: 520px;
+  height: 520px;
+  background: var(--orb-2);
+  bottom: -140px;
+  right: -100px;
+  animation: floatOrb 22s ease-in-out infinite alternate-reverse;
+}
 
-          <!-- Warm Fireplace -->
-          <div class="sound-item" data-sound="fire">
-            <div class="sound-top">
-              <div class="sound-info">
-                <div class="sound-icon">🔥</div>
-                <div>
-                  <div class="sound-name">Warm Fireplace</div>
-                  <div class="sound-desc">Gentle ember crackle</div>
-                </div>
-              </div>
-              <button class="sound-toggle" aria-label="Toggle Fireplace">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-              </button>
-            </div>
-            <input type="range" class="volume-slider" min="0" max="1" step="0.01" value="0.50" aria-label="Fireplace volume">
-          </div>
+@keyframes floatOrb {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(45px, 35px) scale(1.12); }
+}
 
-          <!-- Deep Night Hum -->
-          <div class="sound-item" data-sound="brown">
-            <div class="sound-top">
-              <div class="sound-info">
-                <div class="sound-icon">🌊</div>
-                <div>
-                  <div class="sound-name">Deep Night Hum</div>
-                  <div class="sound-desc">Warm brown noise blanket</div>
-                </div>
-              </div>
-              <button class="sound-toggle" aria-label="Toggle Brown Noise">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-              </button>
-            </div>
-            <input type="range" class="volume-slider" min="0" max="1" step="0.01" value="0.45" aria-label="Brown noise volume">
-          </div>
+#particleCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
 
-          <!-- Lo-Fi Synth Chords -->
-          <div class="sound-item" data-sound="chords">
-            <div class="sound-top">
-              <div class="sound-info">
-                <div class="sound-icon">🎹</div>
-                <div>
-                  <div class="sound-name">Lo-Fi Synth Chords</div>
-                  <div class="sound-desc">Dreamy Rhodes progression</div>
-                </div>
-              </div>
-              <button class="sound-toggle" aria-label="Toggle Lo-Fi Chords">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-              </button>
-            </div>
-            <input type="range" class="volume-slider" min="0" max="1" step="0.01" value="0.40" aria-label="Chords volume">
-          </div>
-        </div>
-      </section>
+.app-shell {
+  position: relative;
+  z-index: 2;
+  max-width: 1340px;
+  margin: 0 auto;
+  padding: 20px 24px 32px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
 
-      <!-- Center: Pomodoro Focus Timer -->
-      <section class="card timer-card" aria-label="Pomodoro Timer">
-        <div class="mode-tabs" role="tablist">
-          <button class="mode-tab active" data-mode="focus" data-mins="25">Focus · 25m</button>
-          <button class="mode-tab" data-mode="short" data-mins="5">Short · 5m</button>
-          <button class="mode-tab" data-mode="long" data-mins="15">Long · 15m</button>
-          <button class="mode-tab" id="customModeBtn" title="Set Custom Time">⚙️</button>
-        </div>
+/* Top Glass Navbar */
+.glass-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  background: var(--glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 12px 20px;
+  box-shadow: var(--shadow);
+  transition: background 0.5s ease, border-color 0.5s ease;
+}
 
-        <div class="timer-ring-wrap">
-          <svg class="timer-svg" viewBox="0 0 260 260">
-            <circle class="ring-track" cx="130" cy="130" r="114"></circle>
-            <circle class="ring-progress" id="ringProgress" cx="130" cy="130" r="114" stroke-dasharray="716.28" stroke-dashoffset="0"></circle>
-          </svg>
-          <div class="timer-center">
-            <div class="timer-display" id="timerDisplay">25:00</div>
-            <div class="timer-status" id="timerStatus">Ready to Focus</div>
-          </div>
-        </div>
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 
-        <div class="timer-controls">
-          <button class="btn-icon" id="minusTimeBtn" title="Subtract 5 minutes">-5m</button>
-          <button class="btn-primary" id="startPauseBtn">
-            <svg id="playPauseIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-            <span id="startPauseText">Start Focus</span>
-          </button>
-          <button class="btn-icon" id="resetTimerBtn" title="Reset Timer">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-          </button>
-          <button class="btn-icon" id="plusTimeBtn" title="Add 5 minutes">+5m</button>
-        </div>
+.brand-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  border: 1px solid var(--border-strong);
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  box-shadow: 0 0 20px var(--accent-soft);
+}
 
-        <p class="desk-quote" id="deskQuote">“Soft rain outside, warm lamp inside — one step at a time.”</p>
-      </section>
+.brand-title {
+  font-family: 'Fraunces', serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
 
-      <!-- Right: Session Goals & Sticky Notes -->
-      <div class="right-stack">
-        <!-- Session Goals -->
-        <section class="card" aria-label="Session Goals">
-          <div class="card-header">
-            <h2 class="card-title">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-              Session Goals
-            </h2>
-            <span class="brand-sub" id="taskCounter">0/0 done</span>
-          </div>
+.brand-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
 
-          <form class="task-input-row" id="taskForm">
-            <input type="text" class="task-input" id="taskInput" placeholder="What are we focusing on?" maxlength="75" autocomplete="off" />
-            <button type="submit" class="btn-add" aria-label="Add task">+</button>
-          </form>
+/* Theme Pills */
+.theme-switcher {
+  display: flex;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  gap: 4px;
+}
 
-          <ul class="task-list" id="taskList"></ul>
-        </section>
+.theme-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  padding: 7px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.25s ease;
+}
 
-        <!-- Sticky Notes Board -->
-        <section class="card notes-card" aria-label="Sticky Notes">
-          <div class="card-header">
-            <h2 class="card-title">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"/><path d="M15 3v6h6"/></svg>
-              Sticky Board
-            </h2>
-            <button class="btn-chip" id="addNoteBtn">+ New Note</button>
-          </div>
+.theme-btn:hover {
+  color: var(--text-main);
+}
 
-          <div class="notes-grid" id="notesGrid"></div>
-        </section>
-      </div>
-    </main>
-  </div>
+.theme-btn.active {
+  background: var(--accent-soft);
+  color: var(--text-main);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
 
-  <!-- Custom Timer Modal -->
-  <div class="modal-backdrop" id="customModal">
-    <div class="modal">
-      <h3>Custom Focus Duration</h3>
-      <p>Enter minutes (1 to 120) for your custom session:</p>
-      <input type="number" id="customMinsInput" min="1" max="120" value="45" />
-      <div class="modal-actions">
-        <button class="btn-chip" id="cancelModalBtn">Cancel</button>
-        <button class="btn-primary" style="padding: 8px 18px; font-size: 0.85rem;" id="saveCustomBtn">Set Timer</button>
-      </div>
-    </div>
-  </div>
+.theme-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
 
-  <!-- Toast Notification -->
-  <div class="toast" id="toast">
-    <span>✨</span>
-    <span id="toastMsg">Focus session complete!</span>
-  </div>
+/* Right Header Stats */
+.header-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
 
-  <script src="script.js"></script>
-</body>
-</html>
+.live-clock {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-main);
+  background: rgba(0, 0, 0, 0.22);
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.streak-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+}
+
+/* Main Bento Desk Grid */
+.desk-grid {
+  display: grid;
+  grid-template-columns: 320px 1fr 340px;
+  gap: 20px;
+  flex: 1;
+  align-items: stretch;
+}
+
+.card {
+  background: var(--glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 22px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  transition: background 0.5s ease, border-color 0.5s ease;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.card-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-chip {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--border-strong);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 99px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-chip:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px var(--accent-soft);
+}
+
+/* Left Column: Ambient Sound Mixer */
+.sound-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+
+.sound-item {
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 13px 14px;
+  transition: all 0.25s ease;
+}
+
+.sound-item.playing {
+  background: var(--accent-soft);
+  border-color: var(--border-strong);
+}
+
+.sound-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.sound-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sound-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  display: grid;
+  place-items: center;
+  font-size: 1.1rem;
+  transition: transform 0.3s ease;
+}
+
+.sound-item.playing .sound-icon {
+  transform: scale(1.08);
+  background: var(--accent);
+  color: #0f172a;
+}
+
+.sound-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.sound-desc {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.sound-toggle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-main);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all 0.2s ease;
+}
+
+.sound-item.playing .sound-toggle {
+  background: var(--accent);
+  color: #0f172a;
+  border-color: var(--accent);
+}
+
+.volume-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.12);
+  outline: none;
+  cursor: pointer;
+}
+
+.volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent-glow);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.volume-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+}
+
+/* Center Column: Pomodoro Timer */
+.timer-card {
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.mode-tabs {
+  display: flex;
+  gap: 6px;
+  background: rgba(0, 0, 0, 0.24);
+  padding: 5px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+}
+
+.mode-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.mode-tab:hover {
+  color: var(--text-main);
+}
+
+.mode-tab.active {
+  background: var(--accent);
+  color: #0f172a;
+  box-shadow: 0 4px 15px var(--accent-glow);
+}
+
+.timer-ring-wrap {
+  position: relative;
+  width: 260px;
+  height: 260px;
+  display: grid;
+  place-items: center;
+  margin: 12px 0;
+}
+
+.timer-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ring-track {
+  fill: none;
+  stroke: var(--ring-bg);
+  stroke-width: 10;
+}
+
+.ring-progress {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 10;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 12px var(--accent-glow));
+  transition: stroke-dashoffset 0.5s linear, stroke 0.5s ease;
+}
+
+.timer-center {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.timer-display {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 3.35rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.timer-status {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.timer-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #0f172a;
+  border: none;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  padding: 13px 30px;
+  border-radius: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 10px 25px -5px var(--accent-glow);
+  transition: all 0.2s ease;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
+
+.btn-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-main);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.btn-icon:hover {
+  background: rgba(255, 255, 255, 0.12);
+  transform: translateY(-1px);
+}
+
+.desk-quote {
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  max-width: 340px;
+  line-height: 1.45;
+  margin-top: 6px;
+}
+
+/* Right Column: Tasks + Sticky Notes */
+.right-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.task-input-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.task-input {
+  flex: 1;
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 13px;
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.86rem;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.task-input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+.task-input:focus {
+  border-color: var(--accent);
+}
+
+.btn-add {
+  background: var(--accent);
+  color: #0f172a;
+  border: none;
+  width: 40px;
+  border-radius: 12px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 0.15s ease;
+}
+
+.btn-add:hover {
+  transform: scale(1.05);
+}
+
+.task-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 185px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.task-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid var(--border);
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  transition: all 0.2s ease;
+}
+
+.task-item.done {
+  opacity: 0.55;
+}
+
+.task-item.done .task-text {
+  text-decoration: line-through;
+}
+
+.task-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  flex: 1;
+}
+
+.task-check {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 1.5px solid var(--accent);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: #0f172a;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.task-item.done .task-check {
+  background: var(--accent);
+}
+
+.task-del {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 1rem;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+
+.task-del:hover {
+  opacity: 1;
+  color: #fb7185;
+}
+
+/* Sticky Notes Board */
+.notes-card {
+  flex: 1;
+}
+
+.notes-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  max-height: 230px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.sticky-note {
+  border-radius: 14px;
+  padding: 12px;
+  min-height: 105px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #1e293b;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
+  transition: transform 0.2s ease;
+  position: relative;
+}
+
+.sticky-note:hover {
+  transform: translateY(-2px) rotate(0deg) !important;
+}
+
+.note-amber { background: #fde68a; transform: rotate(-1deg); }
+.note-mint  { background: #a7f3d0; transform: rotate(1deg); }
+.note-rose  { background: #fecdd3; transform: rotate(-0.8deg); }
+.note-sky   { background: #bae6fd; transform: rotate(0.8deg); }
+
+.note-textarea {
+  width: 100%;
+  height: 68px;
+  border: none;
+  background: transparent;
+  resize: none;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #0f172a;
+  outline: none;
+}
+
+.note-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.68rem;
+  color: rgba(15, 23, 42, 0.65);
+  margin-top: 4px;
+}
+
+.note-del {
+  background: rgba(15, 23, 42, 0.1);
+  border: none;
+  border-radius: 6px;
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+  font-size: 0.75rem;
+  color: #0f172a;
+  display: grid;
+  place-items: center;
+}
+
+.note-del:hover {
+  background: rgba(225, 29, 72, 0.2);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 99px; }
+
+/* Toast Notification */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--glass-hover);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border-strong);
+  color: var(--text-main);
+  padding: 12px 22px;
+  border-radius: 99px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+  z-index: 50;
+  opacity: 0;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toast.show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+/* Custom Time Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(6px);
+  display: none;
+  place-items: center;
+  z-index: 40;
+}
+.modal-backdrop.open { display: grid; }
+.modal {
+  background: var(--bg-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  padding: 24px;
+  width: 320px;
+  box-shadow: var(--shadow);
+}
+.modal h3 { font-size: 1.05rem; margin-bottom: 8px; }
+.modal p { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 16px; }
+.modal input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: rgba(0,0,0,0.3);
+  color: var(--text-main);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1rem;
+  margin-bottom: 16px;
+}
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+@media (max-width: 1080px) {
+  .desk-grid {
+    grid-template-columns: 1fr;
+  }
+  .notes-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
